@@ -1,0 +1,1358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Touhou: Tahir's Wrath — Optimized</title>
+<style>
+:root{--bg:#050718;--accent:#ff4d4d;--hud:#ffffffcc}
+html,body{margin:0;height:100%;background:var(--bg);color:#fff;font-family:Inter,system-ui}
+canvas{display:block}
+#centerUI{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;z-index:20}
+.title{font-size:44px;font-weight:900;color:#ffecec;text-shadow:0 6px 30px rgba(255,80,80,.2)}
+.btn{background:linear-gradient(90deg,#ff8a8a,#ff3b3b);border:0;color:#fff;font-weight:800;cursor:pointer;margin:8px;font-size:16px;padding:10px 18px;border-radius:10px}
+#phaseText{position:fixed;left:50%;top:14%;transform:translateX(-50%);font-size:32px;font-weight:900;opacity:0;z-index:30}
+.phase-enter{animation:phasePop .9s ease forwards}
+@keyframes phasePop{0%{transform:translate(-50%,-24px) scale(.9);opacity:0}40%{transform:translate(-50%,6px) scale(1.06);opacity:1}100%{transform:translate(-50%,0) scale(1)}}
+#hud{position:fixed;left:12px;top:12px;font-weight:800;color:var(--hud);z-index:40}
+
+#dialogOverlay{position:fixed;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;z-index:80}
+#dialogBackdrop{position:absolute;left:0;top:0;width:100%;height:100%;backdrop-filter:blur(6px);background:rgba(0,0,0,0.4)}
+#dialogBox{position:relative;z-index:82;max-width:760px;padding:28px;border-radius:14px;background:linear-gradient(180deg, rgba(20,20,20,0.88), rgba(12,12,12,0.88));color:#fff;font-weight:700;box-shadow:0 10px 40px rgba(0,0,0,0.6)}
+#dialogText { white-space: pre-wrap; font-weight: bold; }
+#dialogContinue{margin-top:14px;background:#ff5b5b;border:0;color:#fff;padding:10px 16px;border-radius:10px;font-weight:900;cursor:pointer}
+.animated-letter{opacity:0;display:inline-block;transform:translateY(6px)}
+
+</style>
+
+<!-- merged extra styles -->
+<style>
+
+:root{--bg:#050718;--accent:#ff4d4d;--hud:#ffffffcc}
+html,body{margin:0;height:100%;background:var(--bg);color:#fff;font-family:Inter,system-ui}
+canvas{display:block;width:100vw;height:100vh}
+#centerUI{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;z-index:20}
+.title{font-size:44px;font-weight:900;color:#ffecec;text-shadow:0 6px 30px rgba(255,80,80,.2)}
+.btn{background:linear-gradient(90deg,#ff8a8a,#ff3b3b);border:0;padding:12px 18px;border-radius:10px;color:#fff;font-weight:800;cursor:pointer;margin:8px;font-size:16px}
+#phaseText{position:fixed;left:50%;top:14%;transform:translateX(-50%);font-size:32px;font-weight:900;opacity:0;z-index:30}
+.phase-enter{animation:phasePop .9s ease forwards}
+
+body.blurred canvas, body.blurred #centerUI {filter: blur(6px) saturate(.9);pointer-events:none}
+#dialogueCard .dialogue-btn{background:#ff5555;border:0;padding:10px 18px;border-radius:8px;color:#fff;font-weight:800;cursor:pointer;margin:8px;font-size:16px}
+@keyframes phasePop{0%{transform:translate(-50%,-24px) scale(.9);opacity:0}40%{transform:translate(-50%,0) scale(1.06);opacity:1}100%{transform:translate(-50%,0) scale(1)}}
+#hitText{position:fixed;left:50%;top:72%;transform:translateX(-50%);font-size:26px;font-weight:900;opacity:0;color:#ffd6d6;z-index:30}
+.hit-anim{animation:hitPop .9s ease forwards}
+@keyframes hitPop{0%{opacity:0;transform:translate(-50%,10px) scale(.9)}30%{opacity:1;transform:translate(-50%,-6px) scale(1.08)}100%{opacity:0;transform:translate(-50%,-24px) scale(1)}}
+footer{position:fixed;right:12px;bottom:12px;font-size:12px;color:#aaa}
+
+#dialogText { white-space: pre-wrap; font-weight: bold; }
+
+</style>
+<style>
+
+:root{--bg:#050718;--accent:#ff4d4d;--hud:#ffffffcc}
+html,body{margin:0;height:100%;background:var(--bg);color:#fff;font-family:Inter,system-ui}
+canvas{display:block}
+#centerUI{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;z-index:20}
+.title{font-size:44px;font-weight:900;color:#ffecec;text-shadow:0 6px 30px rgba(255,80,80,.2)}
+.btn{background:linear-gradient(90deg,#ff8a8a,#ff3b3b);border:0;color:#fff;font-weight:800;cursor:pointer;margin:8px;font-size:16px;padding:10px 18px;border-radius:10px}
+#phaseText{position:fixed;left:50%;top:14%;transform:translateX(-50%);font-size:32px;font-weight:900;opacity:0;z-index:30}
+.phase-enter{animation:phasePop .9s ease forwards}
+@keyframes phasePop{0%{transform:translate(-50%,-24px) scale(.9);opacity:0}40%{transform:translate(-50%,6px) scale(1.06);opacity:1}100%{transform:translate(-50%,0) scale(1)}}
+#hud{position:fixed;left:12px;top:12px;font-weight:800;color:var(--hud);z-index:40}
+
+#dialogText { white-space: pre-wrap; font-weight: bold; }
+
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="centerUI">
+  <div class="title">Touhou — Tahir's Wrath (Optimized)</div>
+  <div style="height:18px"></div>
+  <button id="startBtn" class="btn">Start (Click)</button>
+</div>
+<div id="phaseText"></div>
+<div id="hud">Loading...</div>
+<audio id="music" src="Epic Boss Battle.mp3" loop></audio>
+<img id="bossImgSrc" src="boss_sprite.png" style="display:none" />
+<div id="dialogOverlay" style="display:none"></div>
+
+<script>
+
+// DIALOG / PHASE HANDLER
+const bossImg = document.getElementById('bossImgSrc');
+const dialogOverlay = document.getElementById('dialogOverlay');
+function showDialog(text, onContinue){
+  // disable inputs via a global flag 'paused'
+  paused = true;
+  // clear bullets immediately
+  clearAllBullets();
+  // teleport player to original safe spot
+  player.x = Math.max(100, W()/2 - 40);
+  player.y = H() - 120;
+  // build overlay DOM
+  dialogOverlay.innerHTML = `
+    <div id="dialogBackdrop"></div>
+    <div id="dialogBox">
+      <div id="dialogText"></div>
+      <button id="dialogContinue">Continue</button>
+    </div>`;
+  dialogOverlay.style.display = 'flex';
+  // animate text letter by letter
+  const txtEl = document.getElementById('dialogText');
+  txtEl.innerHTML = '';
+  const letters = Array.from(text);
+  letters.forEach((ch, i) => {
+    const span = document.createElement('span');
+    span.className = 'animated-letter';
+    span.textContent = ch;
+    txtEl.appendChild(span);
+    setTimeout(()=>{ span.style.opacity = '1'; span.style.transform = 'translateY(0)'; }, 30*i + 80);
+  });
+  const btn = document.getElementById('dialogContinue');
+  btn.onclick = ()=>{ dialogOverlay.style.display='none'; paused=false; if(onContinue) onContinue(); };
+}
+// helper: clear bullets by deactivating all pools
+function clearAllBullets(){ for(const b of playerPool.items) playerPool.deactivate(b); for(const b of enemyPool.items) enemyPool.deactivate(b); }
+/*
+  Optimizations applied:
+  - devicePixelRatio aware canvas scaling
+  - object pools for bullets and stars (minimize GC)
+  - capped pool sizes to avoid exploding arrays
+  - consolidated draw loops and minimal per-frame allocations
+  - delta-time based movement with smoothing
+  - limited expensive Math calls inside tight loops
+*/
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d', {alpha:false});
+let DPR = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+function resize(){
+  DPR = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+  canvas.width = Math.floor(window.innerWidth * DPR);
+  canvas.height = Math.floor(window.innerHeight * DPR);
+  canvas.style.width = window.innerWidth + 'px';
+  canvas.style.height = window.innerHeight + 'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+const W = () => canvas.width / DPR;
+const H = () => canvas.height / DPR;
+
+const hud = document.getElementById('hud');
+const phaseText = document.getElementById('phaseText');
+const startBtn = document.getElementById('startBtn');
+const centerUI = document.getElementById('centerUI');
+const music = document.getElementById('music');
+
+function showPhaseText(txt){
+  phaseText.textContent = txt;
+  phaseText.classList.remove('phase-enter');
+  void phaseText.offsetWidth;
+  phaseText.classList.add('phase-enter');
+  setTimeout(()=>phaseText.classList.remove('phase-enter'), 1200);
+}
+
+// slight dramatics: animate phase text when boss is pulsed
+function animatePhaseOnPulse(){
+  if(bossHitPulse > 0){ phaseText.style.transform = 'translateX(-50%) scale('+(1+0.02*bossHitPulse)+')'; }
+  else { phaseText.style.transform = 'translateX(-50%) scale(1)'; }
+  requestAnimationFrame(animatePhaseOnPulse);
+}
+requestAnimationFrame(animatePhaseOnPulse);
+
+
+// utilities
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+// Pools
+function Pool(factory, size){
+  this.size = size;
+  this.items = new Array(size);
+  for(let i=0;i<size;i++) this.items[i] = factory();
+  this.nextIndex = 0;
+}
+Pool.prototype.get = function(){
+  const start = this.nextIndex;
+  for(let i=0;i<this.size;i++){
+    const idx = (start + i) % this.size;
+    const it = this.items[idx];
+    if(!it.active){
+      this.nextIndex = (idx + 1) % this.size;
+      it.active = true;
+      return it;
+    }
+  }
+  // fallback: reuse nextIndex
+  const it = this.items[this.nextIndex];
+  this.nextIndex = (this.nextIndex + 1) % this.size;
+  it.active = true;
+  return it;
+};
+Pool.prototype.deactivate = function(it){
+  it.active = false;
+};
+
+// Player & boss
+const player = {x:200,y:300,r:18, speed:7, shootDelay:0}; // large hitbox (easier/casual)
+const boss = {x:0,y:40,w:140,h:140, hp:5000, maxHp:5000, timer:0};
+
+// Stars (background)
+const starsPool = new Pool(()=>({active:false,x:0,y:0,vy:0,size:0}), 120);
+for(let i=0;i<80;i++){
+  const s = starsPool.get();
+  s.active = true;
+  s.x = Math.random()*W();
+  s.y = Math.random()*H();
+  s.vy = 0.3 + Math.random()*1.2;
+  s.size = 1 + Math.random()*2;
+}
+
+// Bullets pools
+const MAX_PLAYER_BULLETS = 60;
+const MAX_ENEMY_BULLETS = 600;
+const playerPool = new Pool(()=>({active:false,x:0,y:0,vx:0,vy:0,r:4,ttl:0}), MAX_PLAYER_BULLETS);
+const enemyPool  = new Pool(()=>({active:false,x:0,y:0,vx:0,vy:0,r:6,color:'#ff5555',ttl:0}), MAX_ENEMY_BULLETS);
+
+// Input
+const keys = {};
+let mouseDown = false;
+window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+window.addEventListener('mousedown', ()=>mouseDown=true);
+window.addEventListener('mouseup', ()=>mouseDown=false);
+
+// Spawn helpers
+function spawnPlayerBullet(x,y,vx,vy){
+  const b = playerPool.get();
+  b.x = x; b.y = y; b.vx = vx; b.vy = vy; b.r = 4; b.ttl = 2000; // ms
+}
+function spawnEnemyBullet(x,y,vx,vy,color='#ff5555',r=6){
+  const b = enemyPool.get();
+  b.x = x; b.y = y; b.vx = vx; b.vy = vy; b.r = r; b.color = color; b.ttl = 10000; b.homing = false; return b;
+}
+
+// Boss attack (uses pools, limited spawn rate)
+let bossLastSpawn = 0;
+function bossAttack(dt, now){
+  // boss movement slow sway
+  boss.timer += dt * 0.04;
+  boss.x = W()/2 - boss.w/2 + Math.sin(boss.timer/220)*40;
+
+  // check phases based on hp thresholds (trigger once)
+  const pct = boss.hp / boss.maxHp;
+  if(pct <= 0.75 && !phaseTriggered[1]){ phaseTriggered[1]=true; currentPhase=1; paused=true; showDialog("Think you can beat me just because you got lucky?", ()=>{ paused=false; }); clearAllBullets(); }
+  if(pct <= 0.5 && !phaseTriggered[2]){ phaseTriggered[2]=true; currentPhase=2; paused=true; showDialog("i guess i have too start trying now", ()=>{ paused=false; }); clearAllBullets(); }
+  if(pct <= 0.25 && !phaseTriggered[3]){ phaseTriggered[3]=true; currentPhase=3; paused=true; showDialog("RAHHHHHHHHHH", ()=>{ paused=false; }); clearAllBullets(); }
+
+  // behavior per phase
+  if(currentPhase === 0){
+    // initial gentle floral patterns but faster than before
+    if(now - bossLastSpawn > 800){
+      bossLastSpawn = now + 80;
+      const cx = boss.x + boss.w/2, cy = boss.y + boss.h/2;
+      const count = 6;
+      const baseAngle = boss.timer * 0.001;
+      for(let a=0;a<count;a++){
+        const ang = (a/count) * Math.PI*2 + baseAngle + (Math.random()-0.5)*0.08;
+        const speed = 1.4 + (Math.random()*0.6); // faster and longer
+        spawnEnemyBullet(cx, cy, Math.cos(ang)*speed, Math.sin(ang)*speed, '#ff6b6b', 5);
+      }
+    }
+  } else if(currentPhase === 1){
+    // 75% phase: huge bullets every 2s + mini spam, faster and longer range
+    if(now - bossLastSpawn > 2000){
+      bossLastSpawn = now;
+      const cx = boss.x + boss.w/2, cy = boss.y + boss.h/2;
+      // huge bullet
+      spawnEnemyBullet(cx, cy, 0, 0.2, '#ff0000', 18); // slow moving huge bullet (we'll give it velocity below)
+      // mini spam burst
+      for(let i=0;i<8;i++){
+        const ang = Math.random()*Math.PI*2;
+        const sp = 2.0 + Math.random()*1.2;
+        spawnEnemyBullet(cx, cy, Math.cos(ang)*sp, Math.sin(ang)*sp, '#ff9b9b', 5).ttl = 14000;
+      }
+    }
+    // also a light continuous sprinkle
+    if(Math.random() < 0.08){
+      const cx = boss.x + boss.w/2, cy = boss.y + boss.h/2;
+      const ang = Math.random()*Math.PI*2;
+      spawnEnemyBullet(cx, cy, Math.cos(ang)*1.6, Math.sin(ang)*1.6, '#ff8b8b', 5).ttl = 14000;
+    }
+  } else if(currentPhase === 2){
+    // 50% phase: huge bullets every 1s + heavier mini spam, more red tint
+    if(now - bossLastSpawn > 1000){
+      bossLastSpawn = now;
+      const cx = boss.x + boss.w/2, cy = boss.y + boss.h/2;
+      spawnEnemyBullet(cx, cy, 0, 0.3, '#ff2222', 22); // bigger bullet
+      for(let i=0;i<12;i++){
+        const ang = Math.random()*Math.PI*2;
+        const sp = 2.5 + Math.random()*1.6;
+        spawnEnemyBullet(cx, cy, Math.cos(ang)*sp, Math.sin(ang)*sp, '#ff7777', 5).ttl = 16000;
+      }
+    }
+  } else if(currentPhase === 3){
+    // 25% phase: no more huge bullets or spam; spawn 5 mini homing bullets toward player occasionally
+    if(Math.random() < 0.02){
+      const cx = boss.x + boss.w/2, cy = boss.y + boss.h/2;
+      for(let i=0;i<5;i++){
+        // spawn with small random offset and mark as homing via 'homing' flag on bullet
+        const b = enemyPool.get();
+        b.x = cx + (Math.random()-0.5)*40; b.y = cy + (Math.random()-0.5)*40;
+        b.vx = (Math.random()-0.5)*0.6; b.vy = (Math.random()-0.5)*0.6;
+        b.r = 6; b.color = '#ff1111'; b.ttl = 18000; b.homing = true;
+      }
+    }
+  }
+}
+
+// Game loop
+let lastTime = performance.now();
+let fpsSmooth = 60;
+
+// dramatic visual state
+let shake = 0;
+let bossHitPulse = 0;
+let playerInvuln = 0; // brief invulnerability blink when hit
+
+// phase & pause control
+let paused = false;
+let currentPhase = 0; // 0 initial, 1 after 75%, 2 after 50%, 3 after 25%
+let phaseTriggered = {1:false,2:false,3:false};
+
+
+function update(now){
+  const dt = Math.min(40, now - lastTime); // clamp dt to avoid huge jumps
+  lastTime = now;
+  fpsSmooth = fpsSmooth*0.96 + (1000/dt)*0.04;
+
+  // if paused, we still update small visuals but skip gameplay updates
+  if(paused){
+    // update small ambient stars only
+    for(const s of starsPool.items){ if(!s.active) continue; s.y += s.vy * dt * 0.06; if(s.y > H()+10){ s.y = -10; s.x = Math.random()*W(); } }
+    // update visuals and draw and early return
+    if(bossHitPulse > 0) bossHitPulse = Math.max(0, bossHitPulse - dt*0.006);
+    if(shake > 0) shake = Math.max(0, shake - dt*0.06);
+    if(playerInvuln > 0) playerInvuln -= dt;
+    draw(fpsSmooth);
+    requestAnimationFrame(update);
+    return;
+  }
+
+  // update stars
+  for(const s of starsPool.items){
+    if(!s.active) continue;
+    s.y += s.vy * dt * 0.06;
+    if(s.y > H()+10){ s.y = -10; s.x = Math.random()*W(); }
+  }
+
+  // input
+  if(keys['w']||keys['arrowup']) player.y -= player.speed * (dt/16.6);
+  if(keys['s']||keys['arrowdown']) player.y += player.speed * (dt/16.6);
+  if(keys['a']||keys['arrowleft']) player.x -= player.speed * (dt/16.6);
+  if(keys['d']||keys['arrowright']) player.x += player.speed * (dt/16.6);
+  player.x = clamp(player.x, 20, W()-20);
+  player.y = clamp(player.y, 40, H()-40);
+
+  // shooting
+  if(mouseDown && player.shootDelay <= 0){
+    spawnPlayerBullet(player.x, player.y-14, 0, -10);
+    player.shootDelay = 150; // ms between shots
+  }
+  player.shootDelay -= dt;
+  if(player.shootDelay < 0) player.shootDelay = 0;
+
+  // update player bullets
+  for(const b of playerPool.items){
+    if(!b.active) continue;
+    b.x += b.vx * (dt/16.6) * 1.5;
+    b.y += b.vy * (dt/16.6) * 1.5;
+    b.ttl -= dt;
+    if(b.y < -50 || b.ttl <= 0) { playerPool.deactivate(b); }
+  }
+
+  // update enemy bullets
+  for(const b of enemyPool.items){
+    if(!b.active) continue;
+    // homing behavior adjusts velocity gradually
+    if(b.homing){
+      const dx = player.x - b.x, dy = player.y - b.y;
+      const dist = Math.max(1, Math.sqrt(dx*dx + dy*dy));
+      const homingSpeed = 0.12; // acceleration toward player
+      b.vx += (dx/dist) * homingSpeed * (dt/16.6);
+      b.vy += (dy/dist) * homingSpeed * (dt/16.6);
+      // clamp speed
+      const sp = Math.sqrt(b.vx*b.vx + b.vy*b.vy);
+      const maxsp = 3.0;
+      if(sp > maxsp){ b.vx = (b.vx/sp)*maxsp; b.vy = (b.vy/sp)*maxsp; }
+    }
+    b.x += b.vx * (dt/16.6) * 1.5;
+    b.y += b.vy * (dt/16.6) * 1.5;
+    b.ttl -= dt;
+    if(b.x < -120 || b.x > W()+120 || b.y < -120 || b.y > H()+120 || b.ttl <= 0){
+      enemyPool.deactivate(b);
+    }
+  }
+
+  // boss actions
+  bossAttack(dt, now);
+
+  // collisions: player bullets -> boss
+  for(const b of playerPool.items){
+    if(!b.active) continue;
+    if(b.x > boss.x && b.x < boss.x + boss.w && b.y > boss.y && b.y < boss.y + boss.h){
+      playerPool.deactivate(b);
+      boss.hp = Math.max(0, boss.hp - 20);
+      bossHitPulse = 1.2; // trigger a pulse
+    }
+  }
+
+  // collisions: enemy bullets -> player
+  // small hitbox (player.r)
+  let playerHit = false;
+  for(const b of enemyPool.items){
+    if(!b.active) continue;
+    const dx = b.x - player.x, dy = b.y - player.y;
+    if(dx*dx + dy*dy < (player.r+6)*(player.r+6)){
+      // hit - deactivate bullet
+      enemyPool.deactivate(b);
+      playerHit = true;
+      // trigger screen shake and brief invulnerability
+      if(playerInvuln <= 0){ shake = 8; playerInvuln = 900; }
+      break;
+    }
+  }
+
+  // update visual timers
+  if(bossHitPulse > 0) bossHitPulse = Math.max(0, bossHitPulse - dt*0.006);
+  if(shake > 0) shake = Math.max(0, shake - dt*0.06);
+  if(playerInvuln > 0) playerInvuln -= dt;
+
+  // draw
+  draw(fpsSmooth);
+
+  if(boss.hp > 0){
+    requestAnimationFrame(update);
+  } else {
+    // boss defeated - show end
+    phaseText.textContent = "BOSS DEFEATED";
+    centerUI.style.display = 'block';
+    centerUI.querySelector('.title').textContent = 'Victory!';
+  }
+}
+
+function draw(fps){
+  const w = W(), h = H();
+  // apply screen shake
+  if(shake > 0){
+    const sx = (Math.random()-0.5)*shake;
+    const sy = (Math.random()-0.5)*shake;
+    ctx.save();
+    ctx.translate(sx, sy);
+  }
+  // background
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg') || '#050718';
+  ctx.fillRect(0,0,w,h);
+
+  // stars
+  ctx.beginPath();
+  for(const s of starsPool.items){
+    if(!s.active) continue;
+    ctx.moveTo(s.x, s.y);
+    ctx.arc(s.x, s.y, s.size, 0, Math.PI*2);
+  }
+  ctx.fillStyle = '#ffffff20';
+  ctx.fill();
+
+  // player bullets
+  ctx.beginPath();
+  for(const b of playerPool.items){
+    if(!b.active) continue;
+    ctx.moveTo(b.x+b.r, b.y);
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
+  }
+  ctx.fillStyle = '#8df0ff';
+  ctx.fill();
+
+  // enemy bullets (draw in batches by color if needed)
+  ctx.beginPath();
+  for(const b of enemyPool.items){
+    if(!b.active) continue;
+    ctx.moveTo(b.x+b.r, b.y);
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
+  }
+  ctx.fillStyle = '#ff5555';
+  ctx.fill();
+
+  // boss (draw sprite with tint and pulse)
+  const pulse = 1 + (bossHitPulse || 0) * 0.08;
+  ctx.save();
+  ctx.translate(boss.x + boss.w/2, boss.y + boss.h/2);
+  ctx.scale(pulse, pulse);
+  // draw boss image centered; ensure image is loaded
+  try{
+    ctx.drawImage(bossImg, -boss.w/2, -boss.h/2, boss.w, boss.h);
+  }catch(e){
+    ctx.fillStyle = '#ffdddd'; ctx.fillRect(-boss.w/2, -boss.h/2, boss.w, boss.h);
+  }
+  // tint overlay based on phase
+  if(currentPhase >= 3){ ctx.fillStyle='rgba(255,0,0,0.45)'; ctx.fillRect(-boss.w/2,-boss.h/2,boss.w,boss.h); }
+  else if(currentPhase >= 2){ ctx.fillStyle='rgba(255,40,40,0.28)'; ctx.fillRect(-boss.w/2,-boss.h/2,boss.w,boss.h); }
+  else if(currentPhase >= 1){ ctx.fillStyle='rgba(255,80,80,0.18)'; ctx.fillRect(-boss.w/2,-boss.h/2,boss.w,boss.h); }
+  ctx.restore();
+  // boss HP bar
+  ctx.fillStyle = '#ffffff22';
+  ctx.fillRect(20,20, w-40, 18);
+  ctx.fillStyle = '#ff4444';
+  const hpW = Math.max(0, (boss.hp / boss.maxHp) * (w-40));
+  ctx.fillRect(20,20, hpW, 18);
+
+  // player
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.r, 0, Math.PI*2);
+  if(playerInvuln > 0){ ctx.globalAlpha = 0.5 + 0.5*Math.sin(performance.now()*0.02); }
+  ctx.fillStyle = '#8df0ff';
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // HUD
+  hud.textContent = `HP: —  Boss: ${Math.floor(boss.hp)}  Bullets: P${countActive(playerPool.items)} / E${countActive(enemyPool.items)}  FPS:${Math.round(fps)}`;
+  if(shake > 0) ctx.restore();
+}
+
+function countActive(arr){ let c=0; for(const a of arr) if(a.active) c++; return c; }
+
+startBtn.onclick = ()=>{
+  centerUI.style.display = 'none';
+  boss.hp = boss.maxHp = 5000;
+  lastTime = performance.now();
+  requestAnimationFrame(update);
+  try{ music.currentTime = 0; music.play(); }catch(e){}
+};
+
+document.addEventListener('click', ()=>{ try{ music.play(); }catch(e){} }, {once:true});
+
+// initial placement
+player.x = Math.max(100, W()/2 - 40);
+player.y = H() - 120;
+boss.x = W()/2 - boss.w/2;
+boss.y = 40;
+
+// Pre-warm some bullets to avoid allocation hitches on first spawns
+for(let i=0;i<40;i++){ const b = enemyPool.get(); enemyPool.deactivate(b); }
+for(let i=0;i<20;i++){ const b = playerPool.get(); playerPool.deactivate(b); }
+
+window.focus();
+</script>
+
+<!-- merged extra scripts -->
+<script>
+
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=canvas.width=innerWidth,H=canvas.height=innerHeight;
+addEventListener('resize',()=>{W=canvas.width=innerWidth;H=canvas.height=innerHeight;});
+
+const bossImg=new Image();bossImg.src='tahir.png';
+const playerImg=new Image();playerImg.src='player.png';
+const music=new Audio('Epic Boss Battle.mp3');music.loop=true;music.volume=0.022;
+
+let state='title',lives=3,phase=1;
+let bullets=[],enemyBullets=[];
+let player={x:W/2,y:H-120,r:12,speed:6,shootDelay:0};
+let boss={x:W/2-160,y:60,w:320,h:320,hp:5000,maxHp:5000,timer:0,phase:1,phase75:false,phase50:false,phase25:false};
+const stars=Array.from({length:150},()=>({x:Math.random()*W,y:Math.random()*H,s:Math.random()*1.6+.4,vy:Math.random()*.2+.05}));
+const keys={},phaseTextEl=document.getElementById('phaseText'),hitTextEl=document.getElementById('hitText');
+const startBtn=document.getElementById('startBtn');
+let mouseDown=false;window.onmousedown=e=>{if(e.button===0)mouseDown=true};window.onmouseup=e=>{if(e.button===0)mouseDown=false};
+
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function showPhaseText(t){phaseTextEl.textContent=t;phaseTextEl.classList.remove('phase-enter');void phaseTextEl.offsetWidth;phaseTextEl.classList.add('phase-enter');setTimeout(()=>phaseTextEl.classList.remove('phase-enter'),1400);}
+function showHitText(){hitTextEl.classList.remove('hit-anim');void hitTextEl.offsetWidth;hitTextEl.classList.add('hit-anim');}
+function rand(a,b){return Math.random()*(b-a)+a;}
+
+function spawnEnemyBullet(x,y,vx,vy,r=8,color='#fff'){enemyBullets.push({x,y,vx,vy,r,color});}
+function spawnPlayerBullet(x,y,vx,vy){bullets.push({x,y,vx,vy,r:6});}
+
+
+function triggerDialogue(text){
+  // If an end dialogue text (boss defeat) is passed as object with end flag, show end
+  showDialogueBox(text,false);
+}
+function showDialogueBox(text, isEnd=false){
+  document.body.classList.add('blurred');
+  const box = document.getElementById('dialogueBox');
+  const txt = document.getElementById('dialogueText');
+  const btns = document.getElementById('dialogueBtns');
+  box.style.display='block'; txt.textContent=''; btns.innerHTML='';
+  animateText(txt, text, ()=>{
+    if(isEnd){
+      const btn=document.createElement('button'); btn.textContent='Restart'; btn.className='dialogue-btn';
+      btn.onclick = ()=>{ flashWhite(500); setTimeout(()=>resetGame(),500); };
+      btns.appendChild(btn);
+    } else {
+      const btn=document.createElement('button'); btn.textContent='Continue'; btn.className='dialogue-btn';
+      btn.onclick = ()=>{ continueGame(); };
+      btns.appendChild(btn);
+    }
+  });
+}
+function animateText(element, text, callback) {
+  element.textContent = '';
+  let i = 0;
+  function type() {
+    if (i < text.length) {
+      element.textContent += text[i];
+      i++;
+      setTimeout(type, 35);
+    } else if (callback) callback();
+  }
+  type();
+}}, 18);
+}
+function blurBackground(on){
+  if(on) document.body.classList.add('blurred'); else { document.body.classList.remove('blurred'); document.getElementById('dialogueBox').style.display='none'; }
+}
+function clearAllBullets(){
+  bullets.length=0; enemyBullets.length=0;
+}
+function flashWhite(duration=500){
+  const flash=document.createElement('div');
+  flash.style.position='fixed'; flash.style.top=flash.style.left=0; flash.style.width=flash.style.height='100%';
+  flash.style.background='white'; flash.style.opacity='1'; flash.style.zIndex=60; flash.style.transition='opacity '+duration+'ms ease';
+  document.body.appendChild(flash);
+  setTimeout(()=>flash.style.opacity='0',50);
+  setTimeout(()=>flash.remove(),duration+60);
+}
+function resetGame(){
+  // reset state and boss
+  document.body.classList.remove('blurred');
+  const db = document.getElementById('dialogueBox'); if(db) db.style.display='none';
+  state='title';document.getElementById('centerUI').style.display='block';
+  boss.hp=boss.maxHp; boss.phase75=false; boss.phase50=false; boss.phase25=false;
+  clearAllBullets(); music.pause(); music.currentTime=0;
+}
+function continueGame(){
+  blurBackground(false); document.getElementById('dialogueBox').style.display='none';
+  state='playing'; requestAnimationFrame(update);
+}
+function bossAttack(dt){
+  boss.timer+=dt/16.6;
+  boss.x=W/2-boss.w/2+Math.sin(boss.timer/120)*60;
+  if(Math.random()<0.12){
+    const cx=boss.x+boss.w/2,cy=boss.y+boss.h/2;
+    for(let a=0;a<10;a++){const ang=(a/10)*Math.PI*2+boss.timer/200;spawnEnemyBullet(cx,cy,Math.cos(ang)*1.8,Math.sin(ang)*1.8,8,'#ff5555');}
+  }
+}
+
+let last=performance.now();
+function update(){
+  const now=performance.now(),dt=now-last;last=now;
+  if(state==='playing'){
+    for(const s of stars){s.y+=s.vy*dt/16.6;if(s.y>H+10){s.y=-10;s.x=Math.random()*W;}}
+    if(keys['w']||keys['arrowup'])player.y-=player.speed;
+    if(keys['s']||keys['arrowdown'])player.y+=player.speed;
+    if(keys['a']||keys['arrowleft'])player.x-=player.speed;
+    if(keys['d']||keys['arrowright'])player.x+=player.speed;
+    player.x=clamp(player.x,20,W-20);player.y=clamp(player.y,40,H-40);
+    if(mouseDown&&player.shootDelay<=0){spawnPlayerBullet(player.x,player.y-14,0,-40);player.shootDelay=6;}
+    if(player.shootDelay>0)player.shootDelay--;
+    for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.x+=b.vx*dt/16.6;b.y+=b.vy*dt/16.6;if(b.y<-40)bullets.splice(i,1);}
+    for(let i=enemyBullets.length-1;i>=0;i--){const b=enemyBullets[i];b.x+=b.vx*dt/16.6;b.y+=b.vy*dt/16.6;if(b.x<-80||b.x>W+80||b.y<-80||b.y>H+80)enemyBullets.splice(i,1);}
+    bossAttack(dt);
+    for(let i=bullets.length-1;i>=0;i--){const pb=bullets[i];if(pb.x>boss.x&&pb.x<boss.x+boss.w&&pb.y>boss.y&&pb.y<boss.y+boss.h){bullets.splice(i,1);boss.hp=Math.max(0,boss.hp-20);
+            // Dialogue triggers
+            if(boss.hp <= boss.maxHp * 0.75 && !boss.phase75){ boss.phase75=true; showDialogueBox('tahir: you think you can beat me?'); gamePaused=false; }
+            if(boss.hp <= boss.maxHp * 0.50 && !boss.phase50){ boss.phase50=true; showDialogueBox('tahir: i guess i have to start trying now.'); }
+            if(boss.hp <= boss.maxHp * 0.25 && !boss.phase25){ boss.phase25=true; showDialogueBox('tahir: RAHHHHHHHHHH!!!'); }
+            if(boss.hp <= 0){ // boss defeated
+               clearAllBullets(); blurBackground(true); showDialogueBox("tahir: ...you’ve bested me... for now.", true); state='paused'; }
+}}
+  }
+  draw();requestAnimationFrame(update);
+}
+
+function draw(){
+  ctx.fillStyle='#040618';ctx.fillRect(0,0,W,H);
+  for(const s of stars){ctx.beginPath();ctx.arc(s.x,s.y,s.s,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fill();}
+  ctx.drawImage(bossImg,boss.x,boss.y,boss.w,boss.h);
+  const hpW=(boss.hp/boss.maxHp)*360;ctx.fillStyle='#222';ctx.fillRect((W-360)/2,18,360,14);ctx.fillStyle='#ff6666';ctx.fillRect((W-360)/2,18,hpW,14);
+  ctx.drawImage(playerImg,player.x-18,player.y-22,36,44);
+  for(const b of bullets){ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fillStyle='#aaffff';ctx.fill();}
+  for(const b of enemyBullets){ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fillStyle=b.color;ctx.fill();}
+  ctx.fillStyle='rgba(255,255,255,.85)';ctx.font='14px system-ui';ctx.fillText('Move: WASD / Arrows • Shoot: M1',14,H-18);
+}
+
+startBtn.onclick=()=>{
+  document.getElementById('centerUI').style.display='none';
+  state='playing';boss.hp=boss.maxHp=5000;music.currentTime=0;music.play();
+  showPhaseText('PHASE 1');requestAnimationFrame(update);
+};
+document.addEventListener('click',()=>{music.play();},{once:true});
+
+</script>
+<script>
+
+/*
+  Optimizations applied:
+  - devicePixelRatio aware canvas scaling
+  - object pools for bullets and stars (minimize GC)
+  - capped pool sizes to avoid exploding arrays
+  - consolidated draw loops and minimal per-frame allocations
+  - delta-time based movement with smoothing
+  - limited expensive Math calls inside tight loops
+*/
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d', {alpha:false});
+let DPR = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+function resize(){
+  DPR = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+  canvas.width = Math.floor(window.innerWidth * DPR);
+  canvas.height = Math.floor(window.innerHeight * DPR);
+  canvas.style.width = window.innerWidth + 'px';
+  canvas.style.height = window.innerHeight + 'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+const W = () => canvas.width / DPR;
+const H = () => canvas.height / DPR;
+
+const hud = document.getElementById('hud');
+const phaseText = document.getElementById('phaseText');
+const startBtn = document.getElementById('startBtn');
+const centerUI = document.getElementById('centerUI');
+const music = document.getElementById('music');
+
+function showPhaseText(txt){
+  phaseText.textContent = txt;
+  phaseText.classList.remove('phase-enter');
+  void phaseText.offsetWidth;
+  phaseText.classList.add('phase-enter');
+  setTimeout(()=>phaseText.classList.remove('phase-enter'), 1200);
+}
+
+// utilities
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+// Pools
+function Pool(factory, size){
+  this.size = size;
+  this.items = new Array(size);
+  for(let i=0;i<size;i++) this.items[i] = factory();
+  this.nextIndex = 0;
+}
+Pool.prototype.get = function(){
+  const start = this.nextIndex;
+  for(let i=0;i<this.size;i++){
+    const idx = (start + i) % this.size;
+    const it = this.items[idx];
+    if(!it.active){
+      this.nextIndex = (idx + 1) % this.size;
+      it.active = true;
+      return it;
+    }
+  }
+  // fallback: reuse nextIndex
+  const it = this.items[this.nextIndex];
+  this.nextIndex = (this.nextIndex + 1) % this.size;
+  it.active = true;
+  return it;
+};
+Pool.prototype.deactivate = function(it){
+  it.active = false;
+};
+
+// Player & boss
+const player = {x:200,y:300,r:9, speed:6, shootDelay:0};
+const boss = {x:0,y:40,w:140,h:140, hp:5000, maxHp:5000, timer:0};
+
+// Stars (background)
+const starsPool = new Pool(()=>({active:false,x:0,y:0,vy:0,size:0}), 120);
+for(let i=0;i<80;i++){
+  const s = starsPool.get();
+  s.active = true;
+  s.x = Math.random()*W();
+  s.y = Math.random()*H();
+  s.vy = 0.3 + Math.random()*1.2;
+  s.size = 1 + Math.random()*2;
+}
+
+// Bullets pools
+const MAX_PLAYER_BULLETS = 300;
+const MAX_ENEMY_BULLETS = 2000;
+const playerPool = new Pool(()=>({active:false,x:0,y:0,vx:0,vy:0,r:4,ttl:0}), MAX_PLAYER_BULLETS);
+const enemyPool  = new Pool(()=>({active:false,x:0,y:0,vx:0,vy:0,r:6,color:'#ff5555',ttl:0}), MAX_ENEMY_BULLETS);
+
+// Input
+const keys = {};
+let mouseDown = false;
+window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+window.addEventListener('mousedown', ()=>mouseDown=true);
+window.addEventListener('mouseup', ()=>mouseDown=false);
+
+// Spawn helpers
+function spawnPlayerBullet(x,y,vx,vy){
+  const b = playerPool.get();
+  b.x = x; b.y = y; b.vx = vx; b.vy = vy; b.r = 4; b.ttl = 2000; // ms
+}
+function spawnEnemyBullet(x,y,vx,vy,color='#ff5555',r=6){
+  const b = enemyPool.get();
+  b.x = x; b.y = y; b.vx = vx; b.vy = vy; b.r = r; b.color = color; b.ttl = 10000;
+}
+
+// Boss attack (uses pools, limited spawn rate)
+let bossLastSpawn = 0;
+function bossAttack(dt, now){
+  boss.timer += dt * 0.06;
+  boss.x = W()/2 - boss.w/2 + Math.sin(boss.timer/120)*60;
+  if(now - bossLastSpawn > 120){ // spawn every ~120ms on average
+    bossLastSpawn = now + (Math.random()*80 - 40);
+    const cx = boss.x + boss.w/2, cy = boss.y + boss.h/2;
+    // create a radial burst of bullets but capped
+    const count = 10;
+    const baseAngle = boss.timer * 0.003;
+    for(let a=0;a<count;a++){
+      const ang = (a/count) * Math.PI*2 + baseAngle;
+      const speed = 1.2 + (Math.random()*0.8);
+      spawnEnemyBullet(cx, cy, Math.cos(ang)*speed, Math.sin(ang)*speed, '#ff5555', 5);
+    }
+  }
+}
+
+// Game loop
+let lastTime = performance.now();
+let fpsSmooth = 60;
+
+function update(now){
+  const dt = Math.min(40, now - lastTime); // clamp dt to avoid huge jumps
+  lastTime = now;
+  fpsSmooth = fpsSmooth*0.96 + (1000/dt)*0.04;
+
+  // update stars
+  for(const s of starsPool.items){
+    if(!s.active) continue;
+    s.y += s.vy * dt * 0.06;
+    if(s.y > H()+10){ s.y = -10; s.x = Math.random()*W(); }
+  }
+
+  // input
+  if(keys['w']||keys['arrowup']) player.y -= player.speed * (dt/16.6);
+  if(keys['s']||keys['arrowdown']) player.y += player.speed * (dt/16.6);
+  if(keys['a']||keys['arrowleft']) player.x -= player.speed * (dt/16.6);
+  if(keys['d']||keys['arrowright']) player.x += player.speed * (dt/16.6);
+  player.x = clamp(player.x, 20, W()-20);
+  player.y = clamp(player.y, 40, H()-40);
+
+  // shooting
+  if(mouseDown && player.shootDelay <= 0){
+    spawnPlayerBullet(player.x, player.y-14, 0, -10);
+    player.shootDelay = 150; // ms between shots
+  }
+  player.shootDelay -= dt;
+  if(player.shootDelay < 0) player.shootDelay = 0;
+
+  // update player bullets
+  for(const b of playerPool.items){
+    if(!b.active) continue;
+    b.x += b.vx * (dt/16.6) * 1.5;
+    b.y += b.vy * (dt/16.6) * 1.5;
+    b.ttl -= dt;
+    if(b.y < -50 || b.ttl <= 0) { playerPool.deactivate(b); }
+  }
+
+  // update enemy bullets
+  for(const b of enemyPool.items){
+    if(!b.active) continue;
+    b.x += b.vx * (dt/16.6) * 1.5;
+    b.y += b.vy * (dt/16.6) * 1.5;
+    b.ttl -= dt;
+    if(b.x < -80 || b.x > W()+80 || b.y < -80 || b.y > H()+80 || b.ttl <= 0){
+      enemyPool.deactivate(b);
+    }
+  }
+
+  // boss actions
+  bossAttack(dt, now);
+
+  // collisions: player bullets -> boss
+  for(const b of playerPool.items){
+    if(!b.active) continue;
+    if(b.x > boss.x && b.x < boss.x + boss.w && b.y > boss.y && b.y < boss.y + boss.h){
+      playerPool.deactivate(b);
+      boss.hp = Math.max(0, boss.hp - 20);
+    }
+  }
+
+  // collisions: enemy bullets -> player
+  // small hitbox (player.r)
+  let playerHit = false;
+  for(const b of enemyPool.items){
+    if(!b.active) continue;
+    const dx = b.x - player.x, dy = b.y - player.y;
+    if(dx*dx + dy*dy < (player.r+2)*(player.r+2)){
+      // hit - deactivate bullet
+      enemyPool.deactivate(b);
+      playerHit = true;
+      break;
+    }
+  }
+
+  // draw
+  draw(fpsSmooth);
+
+  if(boss.hp > 0){
+    requestAnimationFrame(update);
+  } else {
+    // boss defeated - show end
+    phaseText.textContent = "BOSS DEFEATED";
+    centerUI.style.display = 'block';
+    centerUI.querySelector('.title').textContent = 'Victory!';
+  }
+}
+
+function draw(fps){
+  const w = W(), h = H();
+  // background
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg') || '#050718';
+  ctx.fillRect(0,0,w,h);
+
+  // stars
+  ctx.beginPath();
+  for(const s of starsPool.items){
+    if(!s.active) continue;
+    ctx.moveTo(s.x, s.y);
+    ctx.arc(s.x, s.y, s.size, 0, Math.PI*2);
+  }
+  ctx.fillStyle = '#ffffff20';
+  ctx.fill();
+
+  // player bullets
+  ctx.beginPath();
+  for(const b of playerPool.items){
+    if(!b.active) continue;
+    ctx.moveTo(b.x+b.r, b.y);
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
+  }
+  ctx.fillStyle = '#8df0ff';
+  ctx.fill();
+
+  // enemy bullets (draw in batches by color if needed)
+  ctx.beginPath();
+  for(const b of enemyPool.items){
+    if(!b.active) continue;
+    ctx.moveTo(b.x+b.r, b.y);
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
+  }
+  ctx.fillStyle = '#ff5555';
+  ctx.fill();
+
+  // boss
+  ctx.fillStyle = '#ffdddd';
+  ctx.fillRect(boss.x, boss.y, boss.w, boss.h);
+  // boss HP bar
+  ctx.fillStyle = '#ffffff22';
+  ctx.fillRect(20,20, w-40, 18);
+  ctx.fillStyle = '#ff4444';
+  const hpW = Math.max(0, (boss.hp / boss.maxHp) * (w-40));
+  ctx.fillRect(20,20, hpW, 18);
+
+  // player
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.r, 0, Math.PI*2);
+  ctx.fillStyle = '#8df0ff';
+  ctx.fill();
+
+  // HUD
+  hud.textContent = `HP: —  Boss: ${Math.floor(boss.hp)}  Bullets: P${countActive(playerPool.items)} / E${countActive(enemyPool.items)}  FPS:${Math.round(fps)}`;
+}
+
+function countActive(arr){ let c=0; for(const a of arr) if(a.active) c++; return c; }
+
+startBtn.onclick = ()=>{
+  centerUI.style.display = 'none';
+  boss.hp = boss.maxHp = 5000;
+  lastTime = performance.now();
+  requestAnimationFrame(update);
+  try{ music.currentTime = 0; music.play(); }catch(e){}
+};
+
+document.addEventListener('click', ()=>{ try{ music.play(); }catch(e){} }, {once:true});
+
+// initial placement
+player.x = Math.max(100, W()/2 - 40);
+player.y = H() - 120;
+boss.x = W()/2 - boss.w/2;
+boss.y = 40;
+
+// Pre-warm some bullets to avoid allocation hitches on first spawns
+for(let i=0;i<40;i++){ const b = enemyPool.get(); enemyPool.deactivate(b); }
+for(let i=0;i<20;i++){ const b = playerPool.get(); playerPool.deactivate(b); }
+
+window.focus();
+
+</script>
+<script>
+
+/*
+  Optimizations applied:
+  - devicePixelRatio aware canvas scaling
+  - object pools for bullets and stars (minimize GC)
+  - capped pool sizes to avoid exploding arrays
+  - consolidated draw loops and minimal per-frame allocations
+  - delta-time based movement with smoothing
+  - limited expensive Math calls inside tight loops
+*/
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d', {alpha:false});
+let DPR = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+function resize(){
+  DPR = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+  canvas.width = Math.floor(window.innerWidth * DPR);
+  canvas.height = Math.floor(window.innerHeight * DPR);
+  canvas.style.width = window.innerWidth + 'px';
+  canvas.style.height = window.innerHeight + 'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+const W = () => canvas.width / DPR;
+const H = () => canvas.height / DPR;
+
+const hud = document.getElementById('hud');
+const phaseText = document.getElementById('phaseText');
+const startBtn = document.getElementById('startBtn');
+const centerUI = document.getElementById('centerUI');
+const music = document.getElementById('music');
+
+function showPhaseText(txt){
+  phaseText.textContent = txt;
+  phaseText.classList.remove('phase-enter');
+  void phaseText.offsetWidth;
+  phaseText.classList.add('phase-enter');
+  setTimeout(()=>phaseText.classList.remove('phase-enter'), 1200);
+}
+
+// slight dramatics: animate phase text when boss is pulsed
+function animatePhaseOnPulse(){
+  if(bossHitPulse > 0){ phaseText.style.transform = 'translateX(-50%) scale('+(1+0.02*bossHitPulse)+')'; }
+  else { phaseText.style.transform = 'translateX(-50%) scale(1)'; }
+  requestAnimationFrame(animatePhaseOnPulse);
+}
+requestAnimationFrame(animatePhaseOnPulse);
+
+
+// utilities
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+// Pools
+function Pool(factory, size){
+  this.size = size;
+  this.items = new Array(size);
+  for(let i=0;i<size;i++) this.items[i] = factory();
+  this.nextIndex = 0;
+}
+Pool.prototype.get = function(){
+  const start = this.nextIndex;
+  for(let i=0;i<this.size;i++){
+    const idx = (start + i) % this.size;
+    const it = this.items[idx];
+    if(!it.active){
+      this.nextIndex = (idx + 1) % this.size;
+      it.active = true;
+      return it;
+    }
+  }
+  // fallback: reuse nextIndex
+  const it = this.items[this.nextIndex];
+  this.nextIndex = (this.nextIndex + 1) % this.size;
+  it.active = true;
+  return it;
+};
+Pool.prototype.deactivate = function(it){
+  it.active = false;
+};
+
+// Player & boss
+const player = {x:200,y:300,r:18, speed:7, shootDelay:0}; // large hitbox (easier/casual)
+const boss = {x:0,y:40,w:140,h:140, hp:5000, maxHp:5000, timer:0};
+
+// Stars (background)
+const starsPool = new Pool(()=>({active:false,x:0,y:0,vy:0,size:0}), 120);
+for(let i=0;i<80;i++){
+  const s = starsPool.get();
+  s.active = true;
+  s.x = Math.random()*W();
+  s.y = Math.random()*H();
+  s.vy = 0.3 + Math.random()*1.2;
+  s.size = 1 + Math.random()*2;
+}
+
+// Bullets pools
+const MAX_PLAYER_BULLETS = 60;
+const MAX_ENEMY_BULLETS = 600;
+const playerPool = new Pool(()=>({active:false,x:0,y:0,vx:0,vy:0,r:4,ttl:0}), MAX_PLAYER_BULLETS);
+const enemyPool  = new Pool(()=>({active:false,x:0,y:0,vx:0,vy:0,r:6,color:'#ff5555',ttl:0}), MAX_ENEMY_BULLETS);
+
+// Input
+const keys = {};
+let mouseDown = false;
+window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+window.addEventListener('mousedown', ()=>mouseDown=true);
+window.addEventListener('mouseup', ()=>mouseDown=false);
+
+// Spawn helpers
+function spawnPlayerBullet(x,y,vx,vy){
+  const b = playerPool.get();
+  b.x = x; b.y = y; b.vx = vx; b.vy = vy; b.r = 4; b.ttl = 2000; // ms
+}
+function spawnEnemyBullet(x,y,vx,vy,color='#ff5555',r=6){
+  const b = enemyPool.get();
+  b.x = x; b.y = y; b.vx = vx; b.vy = vy; b.r = r; b.color = color; b.ttl = 10000;
+}
+
+// Boss attack (uses pools, limited spawn rate)
+let bossLastSpawn = 0;
+function bossAttack(dt, now){
+  // slower, more theatrical boss patterns (slow boss duel)
+  boss.timer += dt * 0.04;
+  boss.x = W()/2 - boss.w/2 + Math.sin(boss.timer/220)*40;
+  // Patterned volleys: every ~600ms, fires a floral pattern
+  if(now - bossLastSpawn > 560){
+    bossLastSpawn = now + 120;
+    const cx = boss.x + boss.w/2, cy = boss.y + boss.h/2;
+    // flower pattern: 8 bullets in expanding spiral
+    const count = 8;
+    const baseAngle = boss.timer * 0.001;
+    for(let a=0;a<count;a++){
+      const ang = (a/count) * Math.PI*2 + baseAngle + (Math.random()-0.5)*0.12;
+      const speed = 0.6 + (a*0.08); // gentle outward spread
+      spawnEnemyBullet(cx, cy, Math.cos(ang)*speed, Math.sin(ang)*speed, '#ff8a8a', 6);
+    }
+    // occasional soft ring after a short delay
+    if(Math.random() < 0.25){
+      setTimeout(()=>{
+        const ringCount = 12;
+        for(let a=0;a<ringCount;a++){
+          const ang = (a/ringCount)*Math.PI*2 + Math.random()*0.06;
+          spawnEnemyBullet(cx, cy, Math.cos(ang)*0.9, Math.sin(ang)*0.9, '#ffd1d1', 5);
+        }
+      }, 220);
+    }
+  }
+}
+
+// Game loop
+let lastTime = performance.now();
+let fpsSmooth = 60;
+
+// dramatic visual state
+let shake = 0;
+let bossHitPulse = 0;
+let playerInvuln = 0; // brief invulnerability blink when hit
+
+
+function update(now){
+  const dt = Math.min(40, now - lastTime); // clamp dt to avoid huge jumps
+  lastTime = now;
+  fpsSmooth = fpsSmooth*0.96 + (1000/dt)*0.04;
+
+  // update stars
+  for(const s of starsPool.items){
+    if(!s.active) continue;
+    s.y += s.vy * dt * 0.06;
+    if(s.y > H()+10){ s.y = -10; s.x = Math.random()*W(); }
+  }
+
+  // input
+  if(keys['w']||keys['arrowup']) player.y -= player.speed * (dt/16.6);
+  if(keys['s']||keys['arrowdown']) player.y += player.speed * (dt/16.6);
+  if(keys['a']||keys['arrowleft']) player.x -= player.speed * (dt/16.6);
+  if(keys['d']||keys['arrowright']) player.x += player.speed * (dt/16.6);
+  player.x = clamp(player.x, 20, W()-20);
+  player.y = clamp(player.y, 40, H()-40);
+
+  // shooting
+  if(mouseDown && player.shootDelay <= 0){
+    spawnPlayerBullet(player.x, player.y-14, 0, -10);
+    player.shootDelay = 150; // ms between shots
+  }
+  player.shootDelay -= dt;
+  if(player.shootDelay < 0) player.shootDelay = 0;
+
+  // update player bullets
+  for(const b of playerPool.items){
+    if(!b.active) continue;
+    b.x += b.vx * (dt/16.6) * 1.5;
+    b.y += b.vy * (dt/16.6) * 1.5;
+    b.ttl -= dt;
+    if(b.y < -50 || b.ttl <= 0) { playerPool.deactivate(b); }
+  }
+
+  // update enemy bullets
+  for(const b of enemyPool.items){
+    if(!b.active) continue;
+    b.x += b.vx * (dt/16.6) * 1.5;
+    b.y += b.vy * (dt/16.6) * 1.5;
+    b.ttl -= dt;
+    if(b.x < -80 || b.x > W()+80 || b.y < -80 || b.y > H()+80 || b.ttl <= 0){
+      enemyPool.deactivate(b);
+    }
+  }
+
+  // boss actions
+  bossAttack(dt, now);
+
+  // collisions: player bullets -> boss
+  for(const b of playerPool.items){
+    if(!b.active) continue;
+    if(b.x > boss.x && b.x < boss.x + boss.w && b.y > boss.y && b.y < boss.y + boss.h){
+      playerPool.deactivate(b);
+      boss.hp = Math.max(0, boss.hp - 20);
+      bossHitPulse = 1.2; // trigger a pulse
+    }
+  }
+
+  // collisions: enemy bullets -> player
+  // small hitbox (player.r)
+  let playerHit = false;
+  for(const b of enemyPool.items){
+    if(!b.active) continue;
+    const dx = b.x - player.x, dy = b.y - player.y;
+    if(dx*dx + dy*dy < (player.r+6)*(player.r+6)){
+      // hit - deactivate bullet
+      enemyPool.deactivate(b);
+      playerHit = true;
+      // trigger screen shake and brief invulnerability
+      if(playerInvuln <= 0){ shake = 8; playerInvuln = 900; }
+      break;
+    }
+  }
+
+  // update visual timers
+  if(bossHitPulse > 0) bossHitPulse = Math.max(0, bossHitPulse - dt*0.006);
+  if(shake > 0) shake = Math.max(0, shake - dt*0.06);
+  if(playerInvuln > 0) playerInvuln -= dt;
+
+  // draw
+  draw(fpsSmooth);
+
+  if(boss.hp > 0){
+    requestAnimationFrame(update);
+  } else {
+    // boss defeated - show end
+    phaseText.textContent = "BOSS DEFEATED";
+    centerUI.style.display = 'block';
+    centerUI.querySelector('.title').textContent = 'Victory!';
+  }
+}
+
+function draw(fps){
+  const w = W(), h = H();
+  // apply screen shake
+  if(shake > 0){
+    const sx = (Math.random()-0.5)*shake;
+    const sy = (Math.random()-0.5)*shake;
+    ctx.save();
+    ctx.translate(sx, sy);
+  }
+  // background
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg') || '#050718';
+  ctx.fillRect(0,0,w,h);
+
+  // stars
+  ctx.beginPath();
+  for(const s of starsPool.items){
+    if(!s.active) continue;
+    ctx.moveTo(s.x, s.y);
+    ctx.arc(s.x, s.y, s.size, 0, Math.PI*2);
+  }
+  ctx.fillStyle = '#ffffff20';
+  ctx.fill();
+
+  // player bullets
+  ctx.beginPath();
+  for(const b of playerPool.items){
+    if(!b.active) continue;
+    ctx.moveTo(b.x+b.r, b.y);
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
+  }
+  ctx.fillStyle = '#8df0ff';
+  ctx.fill();
+
+  // enemy bullets (draw in batches by color if needed)
+  ctx.beginPath();
+  for(const b of enemyPool.items){
+    if(!b.active) continue;
+    ctx.moveTo(b.x+b.r, b.y);
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
+  }
+  ctx.fillStyle = '#ff5555';
+  ctx.fill();
+
+  // boss (with pulse)
+  const pulse = 1 + (bossHitPulse || 0) * 0.08;
+  ctx.save();
+  ctx.translate(boss.x + boss.w/2, boss.y + boss.h/2);
+  ctx.scale(pulse, pulse);
+  ctx.fillStyle = '#ffdddd';
+  ctx.fillRect(-boss.w/2, -boss.h/2, boss.w, boss.h);
+  ctx.restore();
+  // boss HP bar
+  ctx.fillStyle = '#ffffff22';
+  ctx.fillRect(20,20, w-40, 18);
+  ctx.fillStyle = '#ff4444';
+  const hpW = Math.max(0, (boss.hp / boss.maxHp) * (w-40));
+  ctx.fillRect(20,20, hpW, 18);
+
+  // player
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.r, 0, Math.PI*2);
+  if(playerInvuln > 0){ ctx.globalAlpha = 0.5 + 0.5*Math.sin(performance.now()*0.02); }
+  ctx.fillStyle = '#8df0ff';
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // HUD
+  hud.textContent = `HP: —  Boss: ${Math.floor(boss.hp)}  Bullets: P${countActive(playerPool.items)} / E${countActive(enemyPool.items)}  FPS:${Math.round(fps)}`;
+  if(shake > 0) ctx.restore();
+}
+
+function countActive(arr){ let c=0; for(const a of arr) if(a.active) c++; return c; }
+
+startBtn.onclick = ()=>{
+  centerUI.style.display = 'none';
+  boss.hp = boss.maxHp = 5000;
+  lastTime = performance.now();
+  requestAnimationFrame(update);
+  try{ music.currentTime = 0; music.play(); }catch(e){}
+};
+
+document.addEventListener('click', ()=>{ try{ music.play(); }catch(e){} }, {once:true});
+
+// initial placement
+player.x = Math.max(100, W()/2 - 40);
+player.y = H() - 120;
+boss.x = W()/2 - boss.w/2;
+boss.y = 40;
+
+// Pre-warm some bullets to avoid allocation hitches on first spawns
+for(let i=0;i<40;i++){ const b = enemyPool.get(); enemyPool.deactivate(b); }
+for(let i=0;i<20;i++){ const b = playerPool.get(); playerPool.deactivate(b); }
+
+window.focus();
+
+</script>
+</body>
+</html>
